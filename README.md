@@ -2,9 +2,11 @@
 
 **GEX heatmap analysis for Python, by Nightwatch 夜航社.**
 
-Nightwatch Contour is an open-source Python library that reads dealer gamma exposure (GEX) heatmaps for US options. Give it a grid of strikes and expirations. It returns the heatmap formation, the dominant wall, the strike with the most positive GEX, and the net GEX between spot and any call or put strike.
+Nightwatch Contour is an open-source Python reference tool for reading dealer gamma exposure (GEX) heatmaps for US options. Give it a grid of strikes and expirations. It returns the heatmap formation, the dominant wall, the strike with the most positive GEX, and the net GEX between spot and any call or put strike.
 
-中文：用 Python 读取美股期权 GEX（Gamma 敞口）热力图，识别五种结构形态和关键行权价。见[中文说明](README.zh-CN.md)。
+> **For reference only.** Contour describes a grid using fixed rules. It does not predict prices or produce trading signals, and nothing here is investment advice.
+
+中文：用 Python 读取美股期权 GEX（Gamma 敞口）热力图，标注五种结构形态和关键行权价。仅供参考，不构成投资建议。见[中文说明](README.zh-CN.md)。
 
 [Exact rules](docs/methodology.md) · [What is a GEX heatmap?](https://yehangshe.com/en/gex-heatmap/) · [GEX API](https://yehangshe.com/en/gamma-exposure-api/) · [MCP server](https://yehangshe.com/en/gex-mcp-server/)
 

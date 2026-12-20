@@ -2,7 +2,9 @@
 
 **美股期权 GEX 热力图的 Python 分析库，由 Nightwatch 夜航社开发。**
 
-Nightwatch Contour 用来读取做市商 GEX（Gamma 敞口）热力图。给它一张“行权价 × 到期日”的数据表，它会识别热力图的结构形态，找出主导墙和正 GEX 最大的行权价，并算出现价到任意一张 CALL 或 PUT 行权价之间的净 GEX。
+Nightwatch Contour 是一个开源参考工具，用来读取做市商 GEX（Gamma 敞口）热力图。给它一张“行权价 × 到期日”的数据表，它会识别热力图的结构形态，找出主导墙和正 GEX 最大的行权价，并算出现价到任意一张 CALL 或 PUT 行权价之间的净 GEX。
+
+> **仅供参考。** 它只按固定规则描述一张图的结构，不预测价格，不是交易信号，也不构成投资建议。
 
 [English](README.md) · [判定规则（英文）](docs/methodology.md) · [热力图教学](https://docs.yehangshe.com/heatmap/overview) · [Data API](https://docs.yehangshe.com/api/introduction) · [MCP 接入](https://docs.yehangshe.com/mcp/overview)
 
