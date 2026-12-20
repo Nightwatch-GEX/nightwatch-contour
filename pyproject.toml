@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nightwatch-contour"
+version = "0.1.0"
+description = "GEX heatmap analysis for Python. Read dealer gamma exposure formations, key strikes and option paths."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{ name = "Nightwatch Labs, LLC" }]
+dependencies = []
+keywords = ["gamma-exposure", "gex", "gex-heatmap", "dealer-gamma", "options", "heatmap", "nightwatch"]
+
+[project.urls]
+Homepage = "https://yehangshe.com/en/"
+"GEX Heatmap" = "https://yehangshe.com/en/gex-heatmap/"
+"GEX API" = "https://yehangshe.com/en/gamma-exposure-api/"
+"MCP Server" = "https://yehangshe.com/en/gex-mcp-server/"
+
+[project.scripts]
+nightwatch-contour = "nightwatch_contour.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nightwatch_contour = ["demo.json"]

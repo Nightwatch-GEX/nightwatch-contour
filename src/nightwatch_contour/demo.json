@@ -1,0 +1,17 @@
+{
+  "data": {
+    "ticker": "DEMO",
+    "session_date_et": "2026-09-11",
+    "generated_at": "2026-09-11T10:30:00-04:00",
+    "spot_usd": 100,
+    "expirations": ["2026-09-18", "2026-09-25"],
+    "cells": [
+      {"strike_usd": 95,  "expiration": "2026-09-18", "net_dealer_gex_usd": -60000000},
+      {"strike_usd": 95,  "expiration": "2026-09-25", "net_dealer_gex_usd": -40000000},
+      {"strike_usd": 98,  "expiration": "2026-09-25", "net_dealer_gex_usd": 10000000},
+      {"strike_usd": 100, "expiration": "2026-09-18", "net_dealer_gex_usd": 5000000},
+      {"strike_usd": 102, "expiration": "2026-09-25", "net_dealer_gex_usd": 10000000},
+      {"strike_usd": 105, "expiration": "2026-09-25", "net_dealer_gex_usd": 80000000}
+    ]
+  }
+}
