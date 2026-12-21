@@ -52,6 +52,21 @@ Use only expirations later than the session and no later than the contract expir
 
 Sum signed GEX in each interval. The path is thick exactly when its sum exceeds the mirror sum. A tie is thin. `strike_count` counts distinct observed strikes on the path. When the date window contains no cells, `path` is null. This always applies to contracts expiring on the session date. For strikes at spot or already in the money the path interval is empty. Interpret this comparison primarily for out-of-the-money contracts.
 
+## Structural score
+
+Call `assess_structure(result)` on an existing contract analysis. Only the primary formation counts. A negative wall at or below spot includes a wall exactly at spot. A positive wall above spot must be strictly higher.
+
+| Direction | +1 `boost` | −1 `penalty` |
+|---|---|---|
+| Call | Springboard **and** peak positive GEX above spot **and** a thin path | Thick path **and** either a cliff or a negative dominant wall at or below spot |
+| Put | The primary formation is not a speed bump **and** the dominant wall is negative and at or below spot | Speed bump **or** a positive dominant wall above spot |
+
+A complete observation matching neither column gets 0 (`neutral`) with an empty list of reasons. Both penalty conditions can match. The score remains −1 and the reasons list includes both. Put scores describe the grid and are shared across strikes and expirations on the same snapshot, including same-day puts.
+
+- Without a contract, the score is unavailable. A call requires a path with at least one observed strike, so a same-day call has no score.
+- A wall can independently establish a penalty when the formation band is empty. A primary speed bump can establish a put penalty without a wall. Otherwise an empty band or a missing wall for a put leaves the score unavailable.
+- The CLI adds `structural_score` to JSON only with `--score`. The object contains `status`, `score` and `reasons`. Missing scores appear as `None` in Python, `null` in JSON and `Unavailable` in text. Check snapshot freshness separately.
+
 ## Snapshot timing and failures
 
 - `freshness` is independent of the pattern. A supplied `_meta.data_freshness_seconds` describes age **at capture**. Otherwise Contour compares a timezone-aware `generated_at` with the current time. Ages from 0 to 900 seconds are `fresh`, greater ages are `stale`, and undetermined ages are `unknown`. Stored metadata does not advance when you reopen a file.

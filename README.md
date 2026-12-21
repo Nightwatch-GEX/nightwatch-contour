@@ -15,7 +15,7 @@ Nightwatch Contour is an open-source Python reference tool for reading dealer ga
 | | |
 |---|---|
 | Input | Net dealer GEX by strike and expiration, from your own file or the Nightwatch Data API |
-| Output | Formation, key strikes, contract path, as Python objects, text or JSON |
+| Output | Formation, key strikes, contract path and an optional structural score as Python objects, text or JSON |
 | Requirements | Python 3.9 or later, no dependencies |
 | Network | Offline by default. Only live snapshots use the network |
 | License | Apache-2.0 |
@@ -43,17 +43,37 @@ Path thickness     Thick
 
 The same heatmap looks different from each strike. Spot is $100 and all three contracts expire on September 25, 2026.
 
-| Contract | GEX toward the strike | GEX on the opposite side | Path |
-|---|---:|---:|---|
-| 102 call | +$10M | +$15M | Thin |
-| 105 call | +$90M | −$85M | Thick |
-| 95 put | −$90M | +$95M | Thin |
+| Contract | GEX toward the strike | GEX on the opposite side | Path | Structural score |
+|---|---:|---:|---|---|
+| 102 call | +$10M | +$15M | Thin | 0 NEUTRAL |
+| 105 call | +$90M | −$85M | Thick | −1 PENALTY |
+| 95 put | −$90M | +$95M | Thin | +1 BOOST |
 
 The path to the 105 call includes the +$80M strike at 105. An equally wide window on the other side of spot reaches the −$100M wall at 95. The 102 call reaches neither. A path is thick when the GEX toward the strike exceeds the GEX on the opposite side.
 
 ```sh
 PYTHONPATH=src python3 examples/compare_contracts.py
 ```
+
+## Structural score
+
+> **Backtesting and overfitting risk.** We developed these scoring rules by backtesting the past two years of heatmap data. The rules may be overfit to that period. Our backtests suggest that some signals labeled `PENALTY` can be more profitable than signals labeled `BOOST`.
+>
+> Use these rules as a starting point for your own research. Before adopting them, backtest your complete trading system with and without the score and review the trades. We don’t recommend copying the rules as written.
+
+The two calls share the same negative wall at 95. The 105 call has a thick path, so both conditions for a penalty are present. The 102 call has a thin path and stays neutral. The put gets a boost because the primary formation is range-bound and the negative wall is below spot.
+
+```sh
+PYTHONPATH=src python3 -m nightwatch_contour --demo --score
+```
+
+```text
+Structural score   -1  PENALTY
+  · Thick path
+  · Negative wall at or below spot
+```
+
+Use `assess_structure(result)` in Python or add `--score` to the CLI. Each contract gets one label and a list of matching factors. The score describes the pattern. It gives no probability or instruction to trade. Missing observations can leave it unavailable. See the [scoring rules](docs/methodology.md#structural-score).
 
 ## Five GEX heatmap formations
 
@@ -76,7 +96,7 @@ python -m pip install .
 ```
 
 ```python
-from nightwatch_contour import analyze_heatmap
+from nightwatch_contour import analyze_heatmap, assess_structure
 
 grid = {
     "session_date_et": "2026-09-11",
@@ -93,6 +113,8 @@ result = analyze_heatmap(grid, direction="call", strike=105, expiration="2026-09
 print(result.formation)                        # range_bound
 print(result.key_levels.dominant_wall.strike)  # 95.0
 print(result.path.path_gex)                    # 90000000.0
+assessment = assess_structure(result)
+print(assessment.to_dict() if assessment else None)  # score = -1, status = "penalty"
 ```
 
 Leave out the contract to read only the grid. From the command line, use `nightwatch-contour --file snapshot.json`, and add `--json` for machine-readable output.

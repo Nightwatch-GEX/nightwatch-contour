@@ -13,7 +13,7 @@ Nightwatch Contour 是一个开源参考工具，用来读取做市商 GEX（Gam
 | | |
 |---|---|
 | 输入 | 按行权价和到期日排列的做市商净 GEX，可以用自己的文件，也可以取自 Nightwatch Data API |
-| 输出 | 形态、关键行权价、合约路径，支持 Python 对象、文本和 JSON |
+| 输出 | 形态、关键行权价、合约路径和可选的结构评分，支持 Python 对象、文本和 JSON |
 | 环境 | Python 3.9 及以上，无第三方依赖 |
 | 联网 | 默认离线，只有取实时快照时才联网 |
 | 协议 | Apache-2.0 |
@@ -30,17 +30,37 @@ PYTHONPATH=src python3 -m nightwatch_contour --demo
 
 同一张热力图，从不同行权价看过去并不一样。现价 100 美元，三张合约都在 2026 年 9 月 25 日到期。
 
-| 合约 | 现价到行权价的净 GEX | 另一侧同样宽度的净 GEX | 路径 |
-|---|---:|---:|---|
-| 102 CALL | +1,000 万美元 | +1,500 万美元 | 薄 |
-| 105 CALL | +9,000 万美元 | −8,500 万美元 | 厚 |
-| 95 PUT | −9,000 万美元 | +9,500 万美元 | 薄 |
+| 合约 | 现价到行权价的净 GEX | 另一侧同样宽度的净 GEX | 路径 | 结构评分 |
+|---|---:|---:|---|---|
+| 102 CALL | +1,000 万美元 | +1,500 万美元 | 薄 | 0 中性 |
+| 105 CALL | +9,000 万美元 | −8,500 万美元 | 厚 | −1 减分 |
+| 95 PUT | −9,000 万美元 | +9,500 万美元 | 薄 | +1 加分 |
 
 105 CALL 的路径包含 105 处的 +8,000 万美元，另一侧同样宽的区间又碰到了 95 处的负主导墙。102 CALL 两边都没碰到。“厚”表示通往行权价一侧的净 GEX 大于另一侧。
 
 ```sh
 PYTHONPATH=src python3 examples/compare_contracts.py
 ```
+
+## 结构评分
+
+> **回测与过拟合风险**　这套结构评分规则来自我们对最近两年 Heatmap 历史数据的回测，存在过拟合风险。回测中我们发现，部分减分（`PENALTY`）信号的盈利表现可能优于加分（`BOOST`）信号。
+>
+> 分享这套评分是为了提供研究思路，不建议直接照搬。使用前，请结合自己的完整交易系统进行回测和复盘，对比加入评分前后的表现。
+
+两张 CALL 都能看到现价下方 95 处的负主导墙。105 CALL 的路径厚，满足减分组合。102 CALL 的路径薄，结果为中性。95 PUT 的加分来自震荡主形态和现价下方的负主导墙。
+
+```sh
+PYTHONPATH=src python3 -m nightwatch_contour --demo --score
+```
+
+```text
+Structural score   -1  PENALTY
+  · Thick path
+  · Negative wall at or below spot
+```
+
+在 Python 中调用 `assess_structure(result)`，或在命令行加上 `--score`，即可复用已有快照。每张合约只记一次分，命中时列出依据。分数只标注结构，不代表概率或交易建议。缺少必要数据时留空。详见[评分规则](docs/methodology.md#structural-score)。
 
 ## 五种热力图形态
 
@@ -67,13 +87,15 @@ nightwatch-contour --file src/nightwatch_contour/demo.json --direction put --str
 import json
 from pathlib import Path
 
-from nightwatch_contour import analyze_heatmap
+from nightwatch_contour import analyze_heatmap, assess_structure
 
 snapshot = json.loads(Path("src/nightwatch_contour/demo.json").read_text("utf-8"))
 result = analyze_heatmap(snapshot, direction="call", strike=105, expiration="2026-09-25")
 print(result.formation)                        # range_bound
 print(result.key_levels.dominant_wall.strike)  # 95.0
 print(result.path.path_gex)                    # 90000000.0
+assessment = assess_structure(result)
+print(assessment.to_dict() if assessment else None)  # score = -1, status = "penalty"
 ```
 
 只传入数据、不填合约，就只分析整张图。

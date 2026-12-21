@@ -82,14 +82,17 @@ class ClientTests(unittest.TestCase):
 
 
 class CliTests(unittest.TestCase):
-    def test_offline_demo(self):
+    def run_demo(self, *args):
         with patch("nightwatch_contour.cli.get_heatmap_snapshot") as fetch:
-            with redirect_stdout(StringIO()) as output:
-                self.assertEqual(main(["--demo", "--json"]), 0)
-            result = json.loads(output.getvalue())
-            self.assertEqual(result["formation"], "range_bound")
-            self.assertTrue(result["path"]["thick"])
+            with redirect_stdout(StringIO()) as out:
+                self.assertEqual(main(["--demo", *args]), 0)
             fetch.assert_not_called()
+        return out.getvalue()
+
+    def test_offline_demo(self):
+        result = json.loads(self.run_demo("--json"))
+        self.assertEqual(result["formation"], "range_bound")
+        self.assertTrue(result["path"]["thick"])
 
     def test_freshness_is_shown_for_files_but_not_the_demo(self):
         path = str(files("nightwatch_contour").joinpath("demo.json"))
@@ -102,6 +105,33 @@ class CliTests(unittest.TestCase):
         with redirect_stdout(StringIO()) as output:
             main(["--demo", "--strike", "95", "--direction", "put", "--expiration", "2026-09-25"])
         self.assertIn("95 PUT", output.getvalue())
+
+    def test_score_is_optional(self):
+        plain = json.loads(self.run_demo("--json"))
+        self.assertNotIn("structural_score", plain)
+        self.assertNotIn("Structural score", self.run_demo())
+        extended = json.loads(self.run_demo("--score", "--json"))
+        self.assertEqual(extended.pop("structural_score"), {
+            "status": "penalty", "score": -1, "reasons": ["thick_path", "negative_wall_at_or_below_spot"]
+        })
+        self.assertEqual(extended, plain)
+
+    def test_score_text_and_json(self):
+        for side, strike, expiry, label, score in (
+            ("put", 95, "2026-09-25", "+1  BOOST", 1),
+            ("call", 102, "2026-09-25", "0  NEUTRAL", 0),
+            ("call", 105, "2026-09-25", "-1  PENALTY", -1),
+            ("call", 105, "2026-09-11", "Unavailable", None),
+        ):
+            with self.subTest(label=label):
+                args = ["--score", "--direction", side, "--strike", str(strike), "--expiration", expiry]
+                self.assertIn("Structural score   " + label, self.run_demo(*args))
+                item = json.loads(self.run_demo(*args, "--json"))["structural_score"]
+                if score is None:
+                    self.assertIsNone(item)
+                else:
+                    self.assertEqual(item["score"], score)
+                    self.assertEqual(bool(item["reasons"]), score != 0)
 
     def test_bad_arguments_do_not_fetch(self):
         with patch("nightwatch_contour.cli.get_heatmap_snapshot") as fetch:

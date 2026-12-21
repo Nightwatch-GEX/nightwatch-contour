@@ -3,7 +3,7 @@ import unittest
 from datetime import date
 from importlib.resources import files
 
-from nightwatch_contour import analyze_heatmap
+from nightwatch_contour import StructuralScore, analyze_heatmap, assess_structure
 
 
 def demo():
@@ -109,6 +109,54 @@ class PathTests(unittest.TestCase):
             for expiry in ("2026-09-11", "2026-09-18"):
                 with self.subTest(side=side, expiry=expiry):
                     self.assertIsNone(contract(snap, side, strike, expiry).path)
+
+
+class ScoreTests(unittest.TestCase):
+    def test_call_score(self):
+        for values, same_day, expected in (
+            ({95: 150, 98: 120, 103: 250}, {95: 2000}, 1),
+            ({95: 150, 98: 120, 103: 250}, {}, 0),
+            ({95: 300, 103: 250}, {95: 2000}, 0),
+            ({95: 150, 103: 250}, {95: 2000}, 0),
+            ({105: 100}, {}, -1),
+            ({100: 150, 105: 100}, {}, 0),
+            ({95: -100, 105: 80}, {}, -1),
+            ({95: -100, 102: -120}, {}, 0),
+        ):
+            with self.subTest(values=values, same_day=same_day):
+                snap = grid(values)
+                snap["cells"] += grid(same_day, snap["session_date_et"])["cells"]
+                self.assertEqual(assess_structure(contract(snap)).score, expected)
+
+    def test_put_score_uses_the_grid_even_without_a_path(self):
+        for values, expected in (
+            ({95: -50, 105: 40}, 1), ({100: -50}, 1), ({100: 60}, 0), ({105: -60}, 0),
+            ({105: 60}, -1), ({95: -100, 99: 80, 100: 75, 101: 60}, -1),
+        ):
+            for strike in (94, 98):
+                with self.subTest(values=values, strike=strike):
+                    result = contract(grid(values), "put", strike, "2026-09-11")
+                    self.assertEqual(assess_structure(result).score, expected)
+
+    def test_two_matches_still_deduct_one_point(self):
+        call = contract(grid({100: -10, 105: 6}))
+        put = contract(grid({99: 80, 100: 90, 101: 100}), "put", 95)
+        self.assertEqual(assess_structure(call), StructuralScore(-1, (
+            "thick_path", "cliff", "negative_wall_at_or_below_spot"
+        )))
+        self.assertEqual(assess_structure(put), StructuralScore(-1, ("speed_bump", "positive_wall_above_spot")))
+
+    def test_missing_inputs_and_independent_evidence(self):
+        self.assertIsNone(assess_structure(analyze_heatmap(demo())))
+        self.assertIsNone(assess_structure(contract(grid({80: -40}), "put", 95)))
+        self.assertIsNone(assess_structure(contract(grid({95: 0}), "put", 95)))
+        self.assertIsNone(assess_structure(contract(demo(), strike=101)))
+        self.assertIsNone(assess_structure(contract(demo(), expiry="2026-09-11")))
+        outside = contract(grid({90: -100, 110: 60}), strike=110)
+        self.assertEqual(outside.formation, "out_of_band")
+        self.assertEqual(assess_structure(outside).score, -1)
+        same_day = grid({99: 80, 100: 90, 101: 100}, "2026-09-11")
+        self.assertEqual(assess_structure(contract(same_day, "put", 95)).score, -1)
 
 
 class InputTests(unittest.TestCase):

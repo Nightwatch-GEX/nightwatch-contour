@@ -11,6 +11,7 @@ from pathlib import Path
 
 from .analysis import HeatmapAnalysis, analyze_heatmap
 from .client import SnapshotError, get_heatmap_snapshot
+from .score import assess_structure
 
 
 def _label(code: str) -> str:
@@ -56,6 +57,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--direction", choices=("call", "put"), type=str.lower)
     parser.add_argument("--strike", type=float)
     parser.add_argument("--expiration", type=date.fromisoformat, metavar="YYYY-MM-DD")
+    parser.add_argument("--score", action="store_true", help="Show the structural score and matching factors")
     parser.add_argument("--json", action="store_true", help="Emit machine-readable output")
     args = parser.parse_args(argv)
     contract = (args.direction, args.strike, args.expiration)
@@ -80,5 +82,17 @@ def main(argv: list[str] | None = None) -> int:
         )
     except (ValueError, SnapshotError, OSError) as exc:
         parser.error(str(exc))
-    print(json.dumps(result.to_dict(), indent=2, allow_nan=False) if args.json else _report(result, label, not args.demo))
+    assessment = assess_structure(result) if args.score else None
+    if args.json:
+        payload = result.to_dict()
+        if args.score:
+            payload["structural_score"] = assessment.to_dict() if assessment else None
+        print(json.dumps(payload, indent=2, allow_nan=False))
+    else:
+        print(_report(result, label, not args.demo))
+        if args.score:
+            print(f"Structural score   {assessment or 'Unavailable'}")
+            if assessment:
+                for reason in assessment.reasons:
+                    print("  · " + _label(reason).replace(" gex ", " GEX "))
     return 0

@@ -2,5 +2,13 @@
 
 from .analysis import HeatmapAnalysis, analyze_heatmap
 from .client import SnapshotError, get_heatmap_snapshot
+from .score import StructuralScore, assess_structure
 
-__all__ = ["HeatmapAnalysis", "SnapshotError", "analyze_heatmap", "get_heatmap_snapshot"]
+__all__ = [
+    "HeatmapAnalysis",
+    "SnapshotError",
+    "StructuralScore",
+    "analyze_heatmap",
+    "assess_structure",
+    "get_heatmap_snapshot",
+]
